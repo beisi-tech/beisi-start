@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全栈开发练习 - 登录</title>
+    <style>
+        /* 基础样式美化 */
+        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #f0f2f5; margin: 0; }
+        .login-card { background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 320px; }
+        h2 { text-align: center; color: #333; }
+        .form-group { margin-bottom: 1rem; }
+        input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+        #message { margin-top: 1rem; text-align: center; font-size: 14px; }
+        .success { color: green; }
+        .error { color: red; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="login-card" id="loginBox">
+    <h2>系统登录</h2>
+    <div class="form-group">
+        <input type="text" id="username" placeholder="用户名 (admin)" required>
+    </div>
+    <div class="form-group">
+        <input type="password" id="password" placeholder="密码 (123456)" required>
+    </div>
+    <button id="loginBtn">登 录</button>
+    <div id="message"></div>
+</div>
+
+<div class="login-card hidden" id="welcomeBox">
+    <h2 id="welcomeText"></h2>
+    <p style="text-align: center;">你已成功登录！</p>
+    <button onclick="logout()">退出登录</button>
+</div>
+
+<script>
+    const loginBtn = document.getElementById('loginBtn');
+    const messageDiv = document.getElementById('message');
+
+
+    const API_URL = 'http://localhost:3000/api/login';
+
+    loginBtn.addEventListener('click', async () => {
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+
+        // 1. 基本表单验证
+        if (!username || !password) {
+            showMessage('用户名和密码不能为空', 'error');
+            return;
+        }
+
+        // 2. 显示 Loading 状态
+        loginBtn.disabled = true;
+        loginBtn.innerText = '登录中...';
+        messageDiv.innerText = '';
+
+        try {
+            // 3. 发起异步 POST 请求
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+
+            const result = await response.json();
+
+            if (result.code === 0) {
+                // 4. 登录成功逻辑
+                showMessage('登录成功！', 'success');
+                // 存储 Token (加分项)
+                localStorage.setItem('token', result.data.token);
+                localStorage.setItem('username', username);
+
+                showWelcome(username);
+            } else {
+                // 5. 登录失败提示
+                showMessage(result.message, 'error');
+            }
+        } catch (error) {
+            showMessage('网络错误，请检查后端服务是否启动', 'error');
+        } finally {
+            loginBtn.disabled = false;
+            loginBtn.innerText = '登 录';
+        }
+    });
+
+    function showMessage(msg, type) {
+        messageDiv.innerText = msg;
+        messageDiv.className = type;
+    }
+
+    function showWelcome(name) {
+        document.getElementById('loginBox').classList.add('hidden');
+        document.getElementById('welcomeBox').classList.remove('hidden');
+        document.getElementById('welcomeText').innerText = `欢迎，${name}`;
+    }
+
+    function logout() {
+        localStorage.clear();
+        location.reload();
+    }
+</script>
+</body>
+</html>
